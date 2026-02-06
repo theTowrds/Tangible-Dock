@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>AR DIAGNOSTIC</title>
+    <style>
+      body { background: #333; color: white; font-family: monospace; font-size: 16px; padding: 20px; }
+      #console { background: black; border: 1px solid lime; padding: 10px; height: 300px; overflow-y: scroll; margin-bottom: 20px; }
+      button { padding: 20px; font-size: 20px; background: cyan; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+
+    <h2>🔍 AR SYSTEM CHECK</h2>
+    <div id="console">Log started...<br></div>
+    <button id="btn">ATTEMPT AR LAUNCH</button>
+
+    <script>
+      // Logging function to print to screen
+      function log(msg) {
+        var el = document.getElementById('console');
+        el.innerHTML += ">> " + msg + "<br>";
+        console.log(msg);
+      }
+
+      // 1. CHECK IF BROWSER HAS XR
+      if (navigator.xr) {
+        log("✅ navigator.xr exists (WebXR API found)");
+        
+        // 2. CHECK IF AR IS SUPPORTED
+        navigator.xr.isSessionSupported('immersive-ar')
+          .then((supported) => {
+            if (supported) {
+              log("✅ 'immersive-ar' mode IS supported by this headset.");
+            } else {
+              log("❌ 'immersive-ar' mode is NOT supported. (Are you on Quest?)");
+            }
+          })
+          .catch((err) => {
+            log("❌ Error checking support: " + err);
+          });
+
+      } else {
+        log("❌ navigator.xr is undefined. (Browser too old or not HTTPS?)");
+      }
+
+      // 3. MANUAL LAUNCH TRIGGER
+      document.getElementById('btn').addEventListener('click', async function () {
+        log("🔄 Attempting to request session...");
+        
+        if (!navigator.xr) { return log("❌ Stop: No WebXR"); }
+
+        try {
+          // Request the session directly (bypassing A-Frame for a second)
+          const session = await navigator.xr.requestSession('immersive-ar', {
+            requiredFeatures: ['local-floor'],
+            optionalFeatures: ['dom-overlay'],
+            domOverlay: { root: document.body }
+          });
+          
+          log("✅ SUCCESS! Session created.");
+          log("The screen should change now...");
+          
+          // If we get here, the hardware is fine.
+          session.addEventListener('end', () => log("ℹ️ Session ended"));
+
+        } catch (e) {
+          log("❌ FATAL ERROR: " + e);
+          log("Detailed: " + e.message);
+        }
+      });
+    </script>
+  </body>
+</html>

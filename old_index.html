@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>FORCE PASSTHROUGH</title>
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <style>
+      /* Make the button huge so you can't miss it */
+      #ar-btn {
+        position: fixed;
+        bottom: 50%;
+        left: 50%;
+        transform: translate(-50%, 50%);
+        padding: 20px 40px;
+        background: #00FFFF;
+        color: black;
+        font-size: 24px;
+        font-weight: bold;
+        border: 4px solid white;
+        z-index: 9999;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    
+    <button id="ar-btn">START AR EXPERIENCE</button>
+
+    <script>
+      // 1. Button Logic
+      document.querySelector('#ar-btn').addEventListener('click', function() {
+        const scene = document.querySelector('a-scene');
+        // This explicitly asks for AR mode
+        scene.enterVR(); 
+        this.style.display = 'none'; // Hide button after click
+      });
+
+      // 2. Connection Logic
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(protocol + '//' + window.location.host + '/ws');
+
+      socket.onopen = function() { 
+        document.querySelector('#status').setAttribute('value', 'CONNECTED ✅');
+        document.querySelector('#status').setAttribute('color', 'lime');
+      };
+
+      socket.onmessage = function(event) {
+        const box = document.querySelector('#cube');
+        if (event.data === "DOCKED") {
+           box.setAttribute('color', 'lime');
+           box.setAttribute('animation', 'property: rotation; to: 0 360 0; dur: 1000; loop: true');
+        } else {
+           box.setAttribute('color', 'red');
+           box.removeAttribute('animation');
+        }
+      };
+    </script>
+
+    <a-scene 
+      vr-mode-ui="enabled: false"
+      webxr="optionalFeatures: dom-overlay; overlayElement: #ar-btn; requiredFeatures: hit-test, local-floor;"
+      background="color: transparent"
+      renderer="alpha: true; colorManagement: true;">
+      
+      <a-box id="cube" position="0 1.3 -1.5" color="red" scale="0.2 0.2 0.2"></a-box>
+      
+      <a-text id="status" value="Waiting..." position="0 1.6 -1.5" align="center" scale="0.5 0.5 0.5" color="yellow"></a-text>
+
+      <a-light type="ambient" intensity="1"></a-light>
+      <a-light type="directional" position="1 2 1"></a-light>
+    </a-scene>
+  </body>
+</html>

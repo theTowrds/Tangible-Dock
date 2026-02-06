@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>FORCE AR SESSION</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <style>
+      /* Big Blue Button to ensure we click the right thing */
+      #ar-button {
+        position: fixed;
+        bottom: 50%;
+        left: 50%;
+        transform: translate(-50%, 50%);
+        padding: 20px;
+        background: blue;
+        color: white;
+        font-size: 20px;
+        border: none;
+        z-index: 999;
+      }
+    </style>
+  </head>
+  <body>
+    
+    <button id="ar-button">ENTER AR MODE</button>
+
+    <script>
+      // WAIT for scene to load
+      document.querySelector('a-scene').addEventListener('loaded', function () {
+        
+        // LISTEN for click
+        document.querySelector('#ar-button').addEventListener('click', function () {
+            var scene = document.querySelector('a-scene');
+            // THE MAGIC LINE: Force 'immersive-ar'
+            scene.enterVR(); 
+        });
+
+      });
+    </script>
+
+    <a-scene 
+      vr-mode-ui="enabled: false"
+      webxr="optionalFeatures: hit-test, dom-overlay; overlayElement: #ar-button"
+      background="color: transparent"
+      renderer="alpha: true">
+
+      <a-box position="0 1.5 -1" color="green" animation="property: rotation; to: 0 360 0; loop: true; dur: 3000"></a-box>
+      <a-text value="AR MODE FORCE" position="0 1.8 -1" align="center" color="black"></a-text>
+      
+      <a-sky color="#000000" opacity="0"></a-sky>
+
+    </a-scene>
+  </body>
+</html>

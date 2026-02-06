@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>PURE AR</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <style>
+        body { margin: 0; background-color: #000; overflow: hidden; }
+    </style>
+</head>
+<body>
+
+<script type="module">
+    // 1. IMPORT RAW 3D ENGINE
+    import * as THREE from 'https://unpkg.com/three@0.126.0/build/three.module.js';
+    import { ARButton } from 'https://unpkg.com/three@0.126.0/examples/jsm/webxr/ARButton.js';
+
+    let container;
+    let camera, scene, renderer;
+    let controller;
+    let cube; // This is our Digital Twin
+
+    init();
+    animate();
+
+    function init() {
+        container = document.createElement( 'div' );
+        document.body.appendChild( container );
+
+        // 2. SETUP SCENE
+        scene = new THREE.Scene();
+
+        // 3. SETUP CAMERA
+        camera = new THREE.PerspectiveCamera( 70, window.innerWidth / window.innerHeight, 0.01, 20 );
+
+        // 4. SETUP LIGHTS
+        const light = new THREE.HemisphereLight( 0xffffff, 0xbbbbff, 1 );
+        light.position.set( 0.5, 1, 0.25 );
+        scene.add( light );
+
+        // 5. SETUP RENDERER (Enable Transparency!)
+        renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true } );
+        renderer.setPixelRatio( window.devicePixelRatio );
+        renderer.setSize( window.innerWidth, window.innerHeight );
+        renderer.xr.enabled = true; // Turn on WebXR
+        container.appendChild( renderer.domElement );
+
+        // 6. ADD THE "START AR" BUTTON
+        // This uses the official, stable AR button code
+        document.body.appendChild( ARButton.createButton( renderer, { requiredFeatures: [ 'hit-test' ] } ) );
+
+        // 7. CREATE THE CUBE
+        const geometry = new THREE.BoxGeometry( 0.2, 0.2, 0.2 ); // 20cm box
+        const material = new THREE.MeshPhongMaterial( { color: 0xFF0000 } ); // Start RED
+        cube = new THREE.Mesh( geometry, material );
+        cube.position.set( 0, 0, -1 ); // 1 meter in front
+        scene.add( cube );
+
+        // 8. CONNECT TO PYTHON (The Bridge)
+        connectToDock();
+    }
+
+    function connectToDock() {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(protocol + '//' + window.location.host + '/ws');
+
+        socket.onopen = function() { console.log("✅ Socket Connected"); };
+        
+        socket.onmessage = function(event) {
+            if (!cube) return;
+
+            if (event.data === "DOCKED") {
+                // Turn GREEN
+                cube.material.color.setHex( 0x00FF00 );
+            } else {
+                // Turn RED
+                cube.material.color.setHex( 0xFF0000 );
+            }
+        };
+    }
+
+    function animate() {
+        renderer.setAnimationLoop( render );
+    }
+
+    function render() {
+        // Spin the cube if it is GREEN
+        if (cube && cube.material.color.getHex() === 0x00FF00) {
+            cube.rotation.y += 0.05;
+            cube.rotation.x += 0.02;
+        }
+        renderer.render( scene, camera );
+    }
+</script>
+</body>
+</html>

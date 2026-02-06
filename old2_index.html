@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>TRANSPARENCY ENFORCER</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <style>
+      /* Make sure the HTML page itself is see-through */
+      body { background-color: transparent !important; }
+      /* The Launch Button */
+      #btn {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        padding: 20px 40px; background: #FF00FF; color: white; font-size: 20px;
+        border: none; border-radius: 10px; z-index: 999;
+      }
+    </style>
+  </head>
+  <body>
+
+    <button id="btn">FORCE AR</button>
+
+    <script>
+      // 1. TRANSPARENCY ENFORCER COMPONENT
+      AFRAME.registerComponent('force-transparent', {
+        tick: function () {
+          // Every frame, tell the renderer: "Don't draw a background!"
+          var scene = this.el.sceneEl;
+          if (scene.renderer) {
+            scene.renderer.setClearColor(0, 0); // Black, 0% Opacity
+          }
+        }
+      });
+
+      // 2. BUTTON LOGIC
+      document.querySelector('#btn').addEventListener('click', function() {
+        document.querySelector('a-scene').enterVR();
+        this.style.display = 'none';
+      });
+
+      // 3. PYTHON CONNECTION (Safe Mode)
+      // Wrapped in try-catch so it doesn't crash the graphics if network fails
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(protocol + '//' + window.location.host + '/ws');
+        
+        socket.onmessage = function(event) {
+          // Update ALL cubes
+          const cubes = document.querySelectorAll('.indicator');
+          cubes.forEach(cube => {
+             if (event.data === "DOCKED") {
+               cube.setAttribute('color', '#00FF00'); 
+               cube.setAttribute('animation', 'property: rotation; to: 0 360 0; dur: 1000; loop: true');
+             } else {
+               cube.setAttribute('color', '#FF0000');
+               cube.removeAttribute('animation');
+             }
+          });
+        };
+      } catch (e) { console.log("Network Error: " + e); }
+    </script>
+
+    <a-scene 
+      force-transparent 
+      vr-mode-ui="enabled: false"
+      webxr="optionalFeatures: hit-test, dom-overlay; overlayElement: #btn; requiredFeatures: local-floor;"
+      background="color: transparent"
+      renderer="alpha: true; colorManagement: true;">
+
+      <a-box class="indicator" position="0 1.3 -1.5" color="red" scale="0.2 0.2 0.2"></a-box>
+      
+      <a-box class="indicator" position="1.5 1.3 0" color="red" scale="0.2 0.2 0.2"></a-box>
+      
+      <a-box class="indicator" position="-1.5 1.3 0" color="red" scale="0.2 0.2 0.2"></a-box>
+      
+      <a-box class="indicator" position="0 1.3 1.5" color="red" scale="0.2 0.2 0.2"></a-box>
+
+      <a-text value="LOOK AROUND" position="0 1.6 -1" align="center" color="yellow"></a-text>
+
+      <a-light type="ambient" intensity="1.5"></a-light>
+    </a-scene>
+  </body>
+</html>
